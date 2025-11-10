@@ -1,4 +1,19 @@
 trigger:
+- task: Maven@4
+  inputs:
+    azureSubscription: 'Azure subscription 1(fb0849b7-486e-4e06-933d-83f1431d6bc2)'
+    mavenPomFile: 'pom.xml'
+    publishJUnitResults: true
+    testResultsFiles: '**/surefire-reports/TEST-*.xml'
+    javaHomeOption: 'JDKVersion'
+    mavenVersionOption: 'Default'
+    mavenAuthenticateFeed: false
+    effectivePomSkip: false
+- task: DotNetCoreCLI@2
+  inputs:
+    azureSubscription: 'Azure subscription 1(fb0849b7-486e-4e06-933d-83f1431d6bc2)'
+    command: 'build'
+    sonarQubeRunAnalysis: false
 - main
 
 pool:
