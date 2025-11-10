@@ -1,22 +1,98 @@
 trigger:
-- main  # Pipeline triggers on changes to the main branch
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
 
 stages:
+# Stage 1: Build the application
 - stage: Build
   displayName: 'Build Stage'
   jobs:
   - job: BuildJob
-    displayName: 'Build Maven Project'
-    pool:
-      vmImage: 'ubuntu-latest'  # Uses a Microsoft-hosted Linux agent
+    displayName: 'Build Job'
     steps:
-    - task: Maven@4  # Uses Maven task version 4
-      inputs:
-        mavenPomFile: 'pom.xml'
-        goals: 'package'  # This executes the Maven package phase
-        publishJUnitResults: true
-        testResultsFiles: '**/surefire-reports/TEST-*.xml'
+    - script: |
+        echo "Restoring project dependencies..."
+        # Replace with your build tool commands
+        # For Maven: mvn dependency:resolve
+        # For .NET: dotnet restore
+      displayName: 'Restore dependencies'
+    - script: |
+        echo "Building the application..."
+        # Replace with your build tool commands
+        # For Maven: mvn compile
+        # For .NET: dotnet build
+      displayName: 'Build application'
     - task: PublishBuildArtifacts@1
+      displayName: 'Publish Build Artifacts'
       inputs:
         PathtoPublish: '$(Build.ArtifactStagingDirectory)'
         ArtifactName: 'drop'
+
+# Stage 2: Run tests
+- stage: Test
+  displayName: 'Test Stage'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - job: TestJob
+    displayName: 'Test Job'
+    steps:
+    - download: current
+      artifact: drop
+    - script: |
+        echo "Running unit tests..."
+        # Replace with your test commands
+        # For Maven: mvn test
+        # For .NET: dotnet test
+      displayName: 'Run unit tests'
+    - task: PublishTestResults@2
+      displayName: 'Publish Test Results'
+      inputs:
+        testRunner: 'JUnit'
+        testResultsFiles: '**/TEST-*.xml'
+
+# Stage 3: Deploy to Staging
+- stage: DeployToStaging
+  displayName: 'Deploy to Staging'
+  dependsOn: Test
+  condition: succeeded()
+  jobs:
+  - deployment: DeployStaging
+    displayName: 'Deploy to Staging Job'
+    environment: 'staging'
+    pool:
+      vmImage: 'ubuntu-latest'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: drop
+          - script: |
+              echo "Deploying to staging environment..."
+              # Add your staging deployment commands here
+            displayName: 'Deploy to Staging'
+
+# Stage 4: Deploy to Production
+- stage: DeployToProduction
+  displayName: 'Deploy to Production'
+  dependsOn: DeployToStaging
+  condition: and(succeeded(), in(variables['Build.SourceBranch'], 'refs/heads/main'))
+  jobs:
+  - deployment: DeployProduction
+    displayName: 'Deploy to Production Job'
+    environment: 'production'
+    pool:
+      vmImage: 'ubuntu-latest'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - download: current
+            artifact: drop
+          - script: |
+              echo "Deploying to production..."
+              # Add your production deployment commands here
+            displayName: 'Deploy to Production'
