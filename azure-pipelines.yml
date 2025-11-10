@@ -1,0 +1,22 @@
+trigger:
+- main  # Pipeline triggers on changes to the main branch
+
+stages:
+- stage: Build
+  displayName: 'Build Stage'
+  jobs:
+  - job: BuildJob
+    displayName: 'Build Maven Project'
+    pool:
+      vmImage: 'ubuntu-latest'  # Uses a Microsoft-hosted Linux agent
+    steps:
+    - task: Maven@4  # Uses Maven task version 4
+      inputs:
+        mavenPomFile: 'pom.xml'
+        goals: 'package'  # This executes the Maven package phase
+        publishJUnitResults: true
+        testResultsFiles: '**/surefire-reports/TEST-*.xml'
+    - task: PublishBuildArtifacts@1
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'drop'
